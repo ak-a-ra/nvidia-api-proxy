@@ -17,7 +17,7 @@ oldest runtime in the CI matrix.
 
 ## Architecture
 
-Entry point: `server.js`. Two source modules and no external dependencies: `server.js` owns HTTP handling, `config.js` owns every configuration rule.
+Entry point: `server.js`. Five source modules and no external dependencies: `server.js` owns HTTP handling, `config.js` owns every configuration rule, `admission.js` owns the concurrency ceiling and FIFO wait queue, `budget.js` owns rolling RPM/TPM windows and cost estimation, and `observer.js` owns copied-stream SSE/JSON usage observation.
 
 ### Module Lifecycle
 
@@ -50,12 +50,12 @@ Client → server.js/http.createServer
 | `NVIDIA_BASE_URL` | Yes | — | Fatal, exit 1 | Missing, unparseable, or not http(s) |
 | `NVIDIA_API_KEY` | Yes | — | Degrades, never fatal | Absent or whitespace-only → `unconfigured` → runtime 503 |
 | `PROXY_AUTH_TOKEN` | Yes | — | Degrades, never fatal | Absent or whitespace-only → `unconfigured` → runtime 503 |
-| `PORT` | No | `10000` | Not validated | Only `Number()` coercion; a non-numeric value becomes `NaN` and `listen()` throws |
+| `PORT` | No | `10000` | Fatal, exit 1 | Absent or blank → default `10000`; otherwise decimal digits only, integer `1`–`65535` |
 | `UPSTREAM_CONNECT_TIMEOUT_SECONDS` | No | `30` (`0` disables) | Fatal, exit 1 | Blank → default `30`; otherwise decimal digits only (0 disables); non-digits name the variable and fail fast |
 | `UPSTREAM_IDLE_TIMEOUT_SECONDS` | No | `120` (resets per chunk, `0` disables) | Fatal, exit 1 | Blank → default `120`; otherwise decimal digits only (0 disables); non-digits name the variable and fail fast |
 | `PROXY_HOST` | No | `0.0.0.0` | Not parsed | Absent, empty, or whitespace-only → default; any other value reaches `listen()` verbatim, untrimmed. An unbindable address fails as a `listen()` error event, not as a named-variable message |
 | `PROXY_RPM` | No | unset | Fatal, exit 1 | Mandatory pair with `PROXY_TPM`. Non-blank must be a positive integer, decimal digits only. Both absent or blank → rate limiting disabled. Read at request time since e04s04: the RPM ceiling of the rolling 60-second window |
-| `PROXY_TPM` | No | unset | Fatal, exit 1 | Same pair rule, applied symmetrically. Read at request time since e04s04: the TPM ceiling of the rolling 60-second window; an estimated cost above it is answered 429 with a positive Retry-After and never reaches the upstream |
+| `PROXY_TPM` | No | unset | Fatal, exit 1 | Same pair rule, applied symmetrically. Read at request time since e04s04: the TPM ceiling of the rolling 60-second window; a request whose estimated cost exceeds the effective TPM on its own is answered `413` (`Payload too large`) without `Retry-After`, and window exhaustion is answered `429` with a positive `Retry-After` and never reaches the upstream |
 | `PROXY_MAX_CONCURRENT_REQUESTS` | No | disabled | Fatal, exit 1 | Absent, blank, or `0` disables the ceiling; otherwise a positive integer, decimal digits only |
 | `PROXY_MAX_QUEUE_SIZE` | No | `32` | Fatal, exit 1 | Positive integer, decimal digits only; `0` is fatal |
 | `PROXY_QUEUE_TIMEOUT_SECONDS` | No | `30` | Fatal, exit 1 | Positive integer, decimal digits only; `0` is fatal |

@@ -45,3 +45,28 @@ Verified: `authorized()` (SHA-256 digest + `timingSafeEqual`) runs before the un
 ## Release verdict
 
 PASS
+
+---
+
+# Security Review — Release Gate (v1.1.0)
+
+- Generated: 2026-11-30T00:00:00Z
+- Base SHA: d7ce5e511d5726ded447a368d3b59e718e6e90e6
+- HEAD SHA (pre-release): 9195bb28a287f2a70e0d3e2c2a2c749ceab079be
+- Scope: production diff `d7ce5e5..HEAD` (`server.js`, `config.js`, `budget.js`, `package.json`, `render.yaml`; `admission.js`, `observer.js`, `.github/workflows/ci.yml` unchanged)
+- Method: independent security-review subagent traced request body buffering/body-slot admission (`e05s01`, `b0b000e`), query-string redaction (`e05s02`), startup env validation (`e06s01`, `e06s02`), over-budget 413 vs 429 & token estimation (`e07s01`–`e07s03`, `b0b000e`), and deploy/package config (`e08s01`–`e08s03`) against `.agents/skills/security-review/SKILL.md` (confidence >= 8 threshold and hard exclusions).
+
+## Findings
+
+None. No HIGH, MEDIUM, or LOW findings with confidence >= 8.
+
+Reviewed surfaces in `d7ce5e5..HEAD`:
+
+- `server.js`: per-request `aggregateBodyReservation` + idempotent `releaseBodySlot` across all exit/error/disconnect paths; `acquireAggregateBodySlot` increments synchronously before first `await`; `authorized(req)` and `config.unconfigured` precede body read; `STRIPPED_HEADERS` removes `transfer-encoding`/`content-length` and restores `content-length` from `forwardedBody.length`; `logRequestOnClose` logs `incoming.pathname` only (`JSON.stringify` closed 5-field set), while `upstreamUrl` keeps `BASE_ORIGIN` + `pathname` + `search`; `server.on("error")` and outer `catch` leak no internal URLs or DNS names.
+- `config.js`: `PORT` (`1`–`65535`), `UPSTREAM_CONNECT_TIMEOUT_SECONDS`, and `UPSTREAM_IDLE_TIMEOUT_SECONDS` enforce digits-only safe integers and fail fast (exit `1`) with bounded stderr (`boundText`); `NVIDIA_API_KEY` and `PROXY_AUTH_TOKEN` trimmed consistently before `TOKEN_DIGEST` and upstream `Authorization` header construction.
+- `budget.js`: `JSON.parse` only; `modelWindows` and `trackedModels` use null-prototype maps with `Object.hasOwn`; non-finite or `<= 0` `max_tokens` falls back to `1024`; single-request `totalTokens > tpmLimit` rejects with `retryable: false` -> `413` without `Retry-After` or charging the rolling window.
+- `render.yaml`, `package.json`: conservative operational defaults in `render.yaml` with `sync: false` for secret env vars (`NVIDIA_API_KEY`, `PROXY_AUTH_TOKEN`); `package.json` keeps zero runtime `dependencies`.
+
+## Release verdict
+
+PASS

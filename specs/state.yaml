@@ -7,7 +7,7 @@
 ```yaml
 vcs:
   kind: git
-  commit: 88d113767a90f21bdf43179b09647727891fd251
+  commit: 9195bb28a287f2a70e0d3e2c2a2c749ceab079be
   branch: main
   worktree: /data/data/com.termux/files/home/projects/nvidia-api-proxy
   landed:
@@ -26,17 +26,11 @@ handoff:
   next_skill: survey-context
   source: lead
   note: >-
-    All 10 open issues resolved across epics e05-e08:
-    e05s01 body buffering (#24 P1), e05s02 query redaction (#34 P1),
-    e06s01 timeout validation (#33 P1), e06s02 PORT validation (#35 P2),
-    e07s01 over-budget rejection (#29 P1), e07s02 stats counter rename (#32 P2),
-    e07s03 token estimation (#27 P1), e08s01 Render defaults (#25 P2),
-    e08s02 Node engine >=20 (#26 P2), e08s03 lint/format files (#31 P2).
-    Count 267. package.json engines.node >=20; lint/format scripts
-    include admission.js observer.js. All thirteen story ledgers, six epic
-    manifests and execution-status.yaml now read done; specs and code agree.
-    main synced with origin/main at 88d1137 (fix/body-slot-budget-413
-    b0b000e and 949500a landed).
+    v1.1.0 ("Admission Control") hygiene and release prep complete:
+    epics e01-e08 archived under specs/epics/archive/, specs/release-plan.yaml
+    and specs/tech-architecture/tech-stack.md synced, specs/security/REVIEW.md
+    updated for d7ce5e5..HEAD (PASS), package.json bumped to 1.1.0.
+    Count 267. All 22 stories across e01-e08 passing; zero open issues.
 
 decisions:
   - decision: Per-model window pairs are built at construction time, and the story's "lazily" sentence is corrected
